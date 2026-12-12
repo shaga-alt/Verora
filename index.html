@@ -1,0 +1,710 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08070f">
+<meta name="description" content="VERORA — Your world. Your content. Your community.">
+<title>VERORA — Your world</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{--bg:#08070f;--panel:#11101b;--panel2:#171526;--line:#29263d;--text:#f7f5ff;--muted:#aaa5bd;--purple:#a855f7;--blue:#27b7ff;--grad:linear-gradient(115deg,#c026ff,#7048ff 55%,#20c7ff)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 70% -15%,#241044 0,transparent 38%),var(--bg);color:var(--text);font:15px Inter,system-ui,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;color:inherit}
+.app{min-height:100vh}
+.topbar{height:70px;display:flex;align-items:center;gap:24px;padding:0 4vw;border-bottom:1px solid #ffffff12;background:#090811ef;position:sticky;top:0;z-index:10;backdrop-filter:blur(18px)}
+.brand{display:flex;align-items:center;gap:10px;min-width:205px;font-weight:900;letter-spacing:3px;font-size:22px}
+.brandmark{width:36px;height:36px;border-radius:12px;background:var(--grad);display:grid;place-items:center;color:white;font-size:23px;font-weight:950;box-shadow:0 0 24px #913cff66}
+.search{flex:1;max-width:520px;position:relative}
+.search input{width:100%;background:#151321;border:1px solid var(--line);border-radius:30px;padding:12px 18px 12px 42px;color:white;outline:none}
+.search:before{content:'⌕';position:absolute;left:16px;top:5px;font-size:24px;color:var(--muted)}
+.top-actions{margin-left:auto;display:flex;gap:10px;align-items:center}
+.btn{border:1px solid var(--line);background:#171525;padding:10px 16px;border-radius:12px}
+.btn.primary{border:0;background:var(--grad);font-weight:750;color:#fff}
+.layout{display:grid;grid-template-columns:220px minmax(0,680px) 260px;gap:28px;max-width:1440px;margin:26px auto;padding:0 24px}
+.sidebar{position:sticky;top:94px;height:max-content}
+.navitem{display:flex;align-items:center;gap:14px;padding:13px 15px;margin:4px 0;border-radius:13px;color:var(--muted);cursor:pointer}
+.navitem:hover,.navitem.active{background:#211832;color:white}
+.navitem.active{box-shadow:inset 3px 0 var(--purple)}
+.navicon{width:22px;text-align:center;font-size:19px}
+.side-note,.panel{background:linear-gradient(145deg,#151321,#100f18);border:1px solid var(--line);border-radius:18px;padding:17px}
+.side-note{margin-top:22px}
+.side-note p,.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.main{min-width:0}
+.pagehead{display:flex;align-items:center;justify-content:space-between;margin:4px 0 18px}
+.pagehead h1{font-size:25px;margin:0}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#c084fc;font-weight:800}
+.stories{display:flex;gap:15px;overflow:auto;padding:4px 2px 18px}
+.story{flex:0 0 68px;text-align:center;font-size:11px;color:var(--muted)}
+.avatar{width:58px;height:58px;border-radius:50%;padding:3px;background:var(--grad);margin:0 auto 7px}
+.avatar span{height:100%;width:100%;border-radius:50%;display:grid;place-items:center;background:#272238;font-weight:800;color:#fff}
+.composer{display:flex;align-items:center;gap:12px;padding:13px 15px;background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-bottom:18px}
+.composer input{flex:1;min-width:0;background:transparent;border:0;color:white;outline:none}
+.post{background:var(--panel);border:1px solid var(--line);border-radius:18px;margin-bottom:18px;overflow:hidden}
+.posthead{display:flex;align-items:center;gap:11px;padding:15px}
+.smallavatar{width:38px;height:38px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-weight:800;overflow:hidden}
+.postmeta{flex:1}
+.postmeta b{font-size:14px}
+.postmeta small{display:block;color:var(--muted);margin-top:3px}
+.postmedia{height:300px;display:grid;place-items:center;text-align:center;padding:25px;background:radial-gradient(circle at 25% 20%,#6331a7,transparent 38%),radial-gradient(circle at 80% 80%,#075b91,transparent 42%),linear-gradient(135deg,#171126,#090b18)}
+.postmedia.alt{background:radial-gradient(circle at 70% 25%,#9b3b8e,transparent 36%),linear-gradient(135deg,#201027,#10182a)}
+.postmedia .bigplay{font-size:52px;text-shadow:0 0 30px #9b5cff}
+.postmedia strong{display:block;font-size:23px;margin-top:8px}
+.postbody{padding:0 16px 14px}
+.postbody p{line-height:1.5;margin:7px 0 12px}
+.postactions{display:flex;gap:18px;color:var(--muted);padding:0 16px 15px}
+.postactions button{background:none;border:0;color:inherit;padding:0}
+.postactions button.liked{color:#ff5b9d}
+.rightcol{position:sticky;top:94px;height:max-content}
+.profilemini{display:flex;align-items:center;gap:10px}
+.profilemini .smallavatar{width:44px;height:44px}
+.trend{padding:12px 0;border-bottom:1px solid #ffffff10}
+.trend:last-child{border:0}
+.mobile-nav{display:none}
+.modalback{position:fixed;inset:0;background:#000b;display:none;place-items:center;z-index:30;padding:18px}
+.modalback.show{display:grid}
+.modal{width:min(520px,100%);background:#12101d;border:1px solid #3b3156;border-radius:22px;padding:23px;box-shadow:0 25px 90px #000b;max-height:90vh;overflow:auto}
+.modal h2{margin:0 0 8px}
+.field{display:block;margin:13px 0}
+.field span{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}
+.field input,.field textarea,.field select{width:100%;background:#090812;border:1px solid var(--line);border-radius:11px;padding:12px;color:white;outline:none}
+.field textarea{min-height:100px;resize:vertical}
+.modalfoot{display:flex;justify-content:flex-end;gap:9px;margin-top:16px;flex-wrap:wrap}
+.toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#242039;border:1px solid #51416f;border-radius:30px;padding:11px 18px;display:none;z-index:50;max-width:90%;text-align:center}
+.empty{padding:35px;text-align:center;color:var(--muted)}
+.hidden{display:none!important}
+.account-status{font-size:12px;color:#c084fc;margin-top:10px;line-height:1.5}
+@media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,680px);max-width:950px}.rightcol{display:none}}
+@media(max-width:700px){
+.topbar{height:60px;padding:0 14px;gap:10px}
+.brand{min-width:0;font-size:18px;letter-spacing:2px}
+.brandmark{width:32px;height:32px}
+.search{display:none}
+.top-actions .btn:not(.primary){display:none}
+.layout{display:block;margin:18px auto;padding:0 12px}
+.sidebar,.rightcol{display:none}
+.pagehead h1{font-size:22px}
+.postmedia{height:245px}
+.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#0d0b16f5;border-top:1px solid var(--line);justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:12;backdrop-filter:blur(18px)}
+.mobile-nav button{border:0;background:none;color:var(--muted);font-size:10px;display:grid;gap:3px;justify-items:center}
+.mobile-nav button span{font-size:20px}
+.mobile-nav button.active{color:#c084fc}
+.layout{padding-bottom:75px}
+.top-actions .primary{padding:9px 12px}
+.side-note{display:none}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header class="topbar">
+  <div class="brand"><div class="brandmark">V</div>VERORA</div>
+  <div class="search"><input id="searchInput" placeholder="Search creators, videos and topics..."></div>
+  <div class="top-actions">
+    <button class="btn" onclick="showToast('Notifications will be available soon.')">♧</button>
+    <button class="btn primary" id="authButton" onclick="openAuth()">Join VERORA</button>
+  </div>
+</header>
+
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="eyebrow">Your space</div>
+  <div class="navitem active" data-page="Home" onclick="navigate('Home')"><span class="navicon">⌂</span>Home</div>
+  <div class="navitem" data-page="Clips" onclick="navigate('Clips')"><span class="navicon">▷</span>VERORA Clips</div>
+  <div class="navitem" data-page="Watch" onclick="navigate('Watch')"><span class="navicon">▣</span>VERORA Watch</div>
+  <div class="navitem" data-page="Explore" onclick="navigate('Explore')"><span class="navicon">⌕</span>Explore</div>
+  <div class="navitem" data-page="Messages" onclick="navigate('Messages')"><span class="navicon">✉</span>Messages</div>
+  <div class="navitem" data-page="Profile" onclick="navigate('Profile')"><span class="navicon">◎</span>Profile</div>
+  <div class="navitem" onclick="openModal('createModal')"><span class="navicon">＋</span>Create post</div>
+  <div class="side-note">
+    <div class="eyebrow">VERORA creator</div>
+    <b>Make something memorable.</b>
+    <p>Share your photos, clips and videos with your community.</p>
+    <button class="btn primary" style="width:100%" onclick="openModal('createModal')">Start creating</button>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="pagehead">
+    <div><div class="eyebrow">Your world starts here</div><h1 id="pageTitle">For you</h1></div>
+    <button class="btn" onclick="openModal('createModal')">＋ Create</button>
+  </div>
+
+  <section id="homeView">
+    <div class="stories">
+      <div class="story" onclick="openModal('createModal')"><div class="avatar"><span>＋</span></div>Your story</div>
+      <div class="story"><div class="avatar"><span>AM</span></div>Amara</div>
+      <div class="story"><div class="avatar"><span>JK</span></div>Jay K</div>
+      <div class="story"><div class="avatar"><span>MK</span></div>Mika</div>
+      <div class="story"><div class="avatar"><span>NO</span></div>Noah</div>
+      <div class="story"><div class="avatar"><span>EL</span></div>Elise</div>
+    </div>
+    <div class="composer">
+      <div class="smallavatar" id="composerAvatar">V</div>
+      <input readonly id="composerInput" placeholder="Sign in to share with your community..." onclick="openModal('createModal')">
+      <button class="btn" onclick="openModal('createModal')">＋</button>
+    </div>
+    <div id="feed"></div>
+  </section>
+
+  <section id="otherView" class="hidden">
+    <div class="panel">
+      <div class="eyebrow" id="otherEyebrow">Discover</div>
+      <h2 id="otherTitle">Find your next favourite</h2>
+      <p class="muted" id="otherText">Explore new creators and content across VERORA.</p>
+      <button class="btn primary" onclick="openModal('createModal')">Create something</button>
+    </div>
+    <div id="otherContent" class="panel" style="margin-top:16px"></div>
+  </section>
+</main>
+
+<aside class="rightcol">
+  <div class="panel">
+    <div class="profilemini">
+      <div class="smallavatar" id="rightAvatar">V</div>
+      <div><b id="rightName">Welcome to VERORA</b><div class="muted" id="rightEmail">A new community is taking shape.</div></div>
+    </div>
+    <button class="btn primary" id="rightAuthButton" style="width:100%;margin-top:16px" onclick="openAuth()">Create your account</button>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <div class="eyebrow">Trending topics</div>
+    <div class="trend"><b>#CreativeLife</b><br><small>Discover new ideas</small></div>
+    <div class="trend"><b>#MusicAndCulture</b><br><small>What's inspiring people</small></div>
+    <div class="trend"><b>#MadeOnVerora</b><br><small>Creators to watch</small></div>
+  </div>
+  <p class="muted" style="padding:8px">About · Community guidelines · Privacy<br>© 2026 VERORA</p>
+</aside>
+
+</div>
+
+<nav class="mobile-nav">
+  <button class="active" data-mobile="Home" onclick="navigate('Home')"><span>⌂</span>Home</button>
+  <button data-mobile="Clips" onclick="navigate('Clips')"><span>▷</span>Clips</button>
+  <button onclick="openModal('createModal')"><span>⊕</span>Create</button>
+  <button data-mobile="Watch" onclick="navigate('Watch')"><span>▣</span>Watch</button>
+  <button data-mobile="Profile" onclick="navigate('Profile')"><span>◎</span>Profile</button>
+</nav>
+</div>
+
+<!-- CREATE POST -->
+<div class="modalback" id="createModal">
+<div class="modal">
+  <div class="pagehead"><h2>Create on VERORA</h2><button class="btn" onclick="closeModal('createModal')">✕</button></div>
+  <p class="muted">Post creation will be connected to cloud storage in the next stage.</p>
+  <label class="field"><span>Post type</span>
+    <select id="postType"><option>Photo / Text post</option><option>Short clip</option><option>Long video</option></select>
+  </label>
+  <label class="field"><span>What's on your mind?</span><textarea id="postText" placeholder="Write a caption or tell your story..."></textarea></label>
+  <label class="field"><span>Media link (optional)</span><input id="mediaUrl" placeholder="https://..."></label>
+  <div class="modalfoot">
+    <button class="btn" onclick="closeModal('createModal')">Cancel</button>
+    <button class="btn primary" onclick="publishPost()">Publish post</button>
+  </div>
+</div>
+</div>
+
+<!-- AUTHENTICATION -->
+<div class="modalback" id="authModal">
+<div class="modal">
+  <div class="pagehead"><h2 id="authHeading">Join VERORA</h2><button class="btn" onclick="closeModal('authModal')">✕</button></div>
+  <p class="muted" id="authDescription">Create your identity and connect with your community.</p>
+
+  <div id="registerFields">
+    <label class="field"><span>Display name</span><input id="displayName" autocomplete="name" placeholder="Your name"></label>
+  </div>
+
+  <label class="field"><span>Email address</span><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+  <label class="field"><span>Password</span><input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters"></label>
+
+  <div class="account-status" id="authStatus" aria-live="polite"></div>
+
+  <div class="modalfoot" style="justify-content:space-between">
+    <button class="btn" id="switchAuth" onclick="switchAuthMode()">Already have an account? Log in</button>
+    <button class="btn primary" id="authSubmit" onclick="submitAuth()">Create account</button>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// --------------------------------------------------
+// 1. SUPABASE CONNECTION
+// --------------------------------------------------
+
+const SUPABASE_URL = "https://bljhhznnotuvgojvfyxh.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_ksDo-gib9XnUigfqNXzJ9A_reoxyTHv";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+let currentUser = null;
+let currentProfile = null;
+let authMode = "signup";
+
+// --------------------------------------------------
+// 2. DEMO POSTS
+// --------------------------------------------------
+
+const demoPosts = [
+  {name:"Amara M.",handle:"@amara.creates",time:"2 hours ago",text:"A little reminder to keep creating, keep learning and keep sharing your story. ✨ #MadeOnVerora",type:"Photo / Text post",media:"",initial:"AM"},
+  {name:"Jay K.",handle:"@jayvisuals",time:"5 hours ago",text:"Chasing new perspectives. What have you been creating lately?",type:"Short clip",media:"",initial:"JK",alt:true},
+  {name:"Mika N.",handle:"@mika.music",time:"Yesterday",text:"New sounds, new ideas, new energy. Welcome to my creative corner.",type:"Long video",media:"",initial:"MK"}
+];
+
+let posts = JSON.parse(localStorage.getItem("veroraPosts") || "null") || demoPosts;
+let currentPage = "Home";
+
+// --------------------------------------------------
+// 3. GENERAL FUNCTIONS
+// --------------------------------------------------
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function safeUrl(s) {
+  try {
+    let u = new URL(s);
+    return ["http:","https:"].includes(u.protocol) ? u.href : "#";
+  } catch(e) {
+    return "#";
+  }
+}
+
+function showToast(msg) {
+  let t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(window.toastTimer);
+  window.toastTimer = setTimeout(()=>t.style.display="none",3500);
+}
+
+function openModal(id) {
+  document.getElementById(id).classList.add("show");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("show");
+}
+
+function openAuth() {
+  if (currentUser) {
+    navigate("Profile");
+  } else {
+    authMode = "signup";
+    updateAuthForm();
+    openModal("authModal");
+  }
+}
+
+// --------------------------------------------------
+// 4. AUTHENTICATION FORM
+// --------------------------------------------------
+
+function switchAuthMode() {
+  authMode = authMode === "signup" ? "login" : "signup";
+  updateAuthForm();
+}
+
+function updateAuthForm() {
+  const isSignup = authMode === "signup";
+
+  document.getElementById("authHeading").textContent =
+    isSignup ? "Join VERORA" : "Welcome back";
+
+  document.getElementById("authDescription").textContent =
+    isSignup
+      ? "Create your identity and connect with your community."
+      : "Log in to continue to your VERORA account.";
+
+  document.getElementById("registerFields").classList.toggle("hidden",!isSignup);
+
+  document.getElementById("authSubmit").textContent =
+    isSignup ? "Create account" : "Log in";
+
+  document.getElementById("switchAuth").textContent =
+    isSignup ? "Already have an account? Log in" : "New to VERORA? Create an account";
+
+  document.getElementById("authStatus").textContent = "";
+}
+
+// --------------------------------------------------
+// 5. REGISTER AND LOGIN
+// --------------------------------------------------
+
+async function submitAuth() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const displayName = document.getElementById("displayName").value.trim();
+  const status = document.getElementById("authStatus");
+  const submitButton = document.getElementById("authSubmit");
+
+  if (!email || !password) {
+    status.textContent = "Please enter your email and password.";
+    return;
+  }
+
+  if (password.length < 8) {
+    status.textContent = "Your password must be at least 8 characters.";
+    return;
+  }
+
+  if (authMode === "signup" && !displayName) {
+    status.textContent = "Please enter your display name.";
+    return;
+  }
+
+  submitButton.disabled = true;
+  submitButton.textContent = "Please wait...";
+  status.textContent = "Connecting securely to VERORA...";
+
+  try {
+    if (authMode === "signup") {
+      const {data,error} = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            display_name: displayName
+          }
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        currentUser = data.user;
+        await loadProfile();
+        closeModal("authModal");
+        showToast("Welcome to VERORA, " + displayName + "!");
+      } else {
+        status.textContent =
+          "Registration successful! Check your email for the confirmation link, then log in.";
+        showToast("Please check your email to confirm your account.");
+      }
+
+    } else {
+      const {data,error} = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      currentUser = data.user;
+      await loadProfile();
+      closeModal("authModal");
+      showToast("You are now logged in!");
+    }
+
+  } catch(error) {
+    console.error("VERORA authentication error:",error);
+    status.textContent = error.message || "Something went wrong. Please try again.";
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent =
+      authMode === "signup" ? "Create account" : "Log in";
+  }
+}
+
+// --------------------------------------------------
+// 6. LOAD USER PROFILE
+// --------------------------------------------------
+
+async function loadProfile() {
+  if (!currentUser) return;
+
+  const {data,error} = await supabaseClient
+    .from("profiles")
+    .select("*")
+    .eq("id",currentUser.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Profile loading error:",error);
+    currentProfile = null;
+  } else {
+    currentProfile = data;
+  }
+
+  updateAccountUI();
+}
+
+function updateAccountUI() {
+  const name =
+    currentProfile?.display_name ||
+    currentUser?.user_metadata?.display_name ||
+    "VERORA Creator";
+
+  const email = currentUser?.email || "";
+  const initial = name.charAt(0).toUpperCase() || "V";
+
+  document.getElementById("authButton").textContent =
+    currentUser ? "My profile" : "Join VERORA";
+
+  document.getElementById("rightName").textContent =
+    currentUser ? name : "Welcome to VERORA";
+
+  document.getElementById("rightEmail").textContent =
+    currentUser ? email : "A new community is taking shape.";
+
+  document.getElementById("rightAvatar").textContent = initial;
+  document.getElementById("composerAvatar").textContent = initial;
+
+  const rightButton = document.getElementById("rightAuthButton");
+  rightButton.textContent = currentUser ? "View my profile" : "Create your account";
+  rightButton.onclick = currentUser
+    ? ()=>navigate("Profile")
+    : ()=>openAuth();
+
+  document.getElementById("composerInput").placeholder =
+    currentUser
+      ? "Share something with your community..."
+      : "Sign in to share with your community...";
+}
+
+// --------------------------------------------------
+// 7. LOG OUT
+// --------------------------------------------------
+
+async function logout() {
+  const {error} = await supabaseClient.auth.signOut();
+
+  if (error) {
+    showToast(error.message);
+    return;
+  }
+
+  currentUser = null;
+  currentProfile = null;
+  updateAccountUI();
+  navigate("Home");
+  showToast("You have logged out.");
+}
+
+// --------------------------------------------------
+// 8. FEED
+// --------------------------------------------------
+
+function renderFeed() {
+  const feed = document.getElementById("feed");
+
+  feed.innerHTML = posts.map(p=>`
+    <article class="post">
+      <div class="posthead">
+        <div class="smallavatar">${escapeHtml(p.initial||"V")}</div>
+        <div class="postmeta">
+          <b>${escapeHtml(p.name||"VERORA Creator")}</b>
+          <small>${escapeHtml(p.handle||"@creator")} · ${escapeHtml(p.time||"Just now")}</small>
+        </div>
+        <span class="muted">•••</span>
+      </div>
+
+      <div class="postbody"><p>${escapeHtml(p.text||"")}</p></div>
+
+      ${p.media
+        ? `<div class="postmedia"><a href="${safeUrl(p.media)}" target="_blank" rel="noopener" style="color:white">Open shared media ↗</a></div>`
+        : `<div class="postmedia ${p.alt?"alt":""}">
+            <div>
+              <div class="bigplay">${p.type==="Photo / Text post"?"✦":"▶"}</div>
+              <strong>${p.type==="Short clip"?"VERORA Clips":p.type==="Long video"?"VERORA Watch":"A moment worth sharing"}</strong>
+              <span class="muted">Preview content · VERORA</span>
+            </div>
+          </div>`
+      }
+
+      <div class="postactions">
+        <button onclick="likePost(this)">♡ Like</button>
+        <button onclick="showToast('Comments will be added in a future update.')">◯ Comment</button>
+        <button onclick="showToast('Sharing will be added soon.')">↗ Share</button>
+      </div>
+    </article>
+  `).join("");
+}
+
+function likePost(btn) {
+  btn.classList.toggle("liked");
+  btn.textContent = btn.classList.contains("liked") ? "♥ Liked" : "♡ Like";
+}
+
+// --------------------------------------------------
+// 9. CREATE POST — TEMPORARY LOCAL VERSION
+// --------------------------------------------------
+
+function publishPost() {
+  if (!currentUser) {
+    closeModal("createModal");
+    openAuth();
+    showToast("Please log in before creating a post.");
+    return;
+  }
+
+  const text = document.getElementById("postText").value.trim();
+  const type = document.getElementById("postType").value;
+  const media = document.getElementById("mediaUrl").value.trim();
+
+  if (!text && !media) {
+    showToast("Add a caption or media link first.");
+    return;
+  }
+
+  posts.unshift({
+    name: currentProfile?.display_name ||
+      currentUser.user_metadata?.display_name || "You",
+    handle: currentProfile?.username
+      ? "@" + currentProfile.username
+      : "@verora.creator",
+    time: "Just now",
+    text,
+    type,
+    media,
+    initial: (currentProfile?.display_name || "V").charAt(0).toUpperCase()
+  });
+
+  localStorage.setItem("veroraPosts",JSON.stringify(posts));
+
+  document.getElementById("postText").value = "";
+  document.getElementById("mediaUrl").value = "";
+
+  closeModal("createModal");
+  navigate("Home");
+  renderFeed();
+  showToast("Demo post saved on this device. Cloud publishing is next.");
+}
+
+// --------------------------------------------------
+// 10. NAVIGATION
+// --------------------------------------------------
+
+const pages = {
+  Clips:["Short videos, fresh ideas","A vertical video experience for quick moments, trends and creative clips."],
+  Watch:["Stories worth staying for","Long-form videos, creator channels, playlists and series will live here."],
+  Explore:["Find your next favourite","Discover creators, communities and conversations from across VERORA."],
+  Messages:["Stay connected","Private conversations and creator community messaging will be added in a later build."],
+  Profile:["Your creator identity","Your profile will bring together your posts, clips, videos and community."]
+};
+
+function navigate(page) {
+  currentPage = page;
+
+  document.querySelectorAll(".navitem").forEach(n=>
+    n.classList.toggle("active",n.dataset.page===page)
+  );
+
+  document.querySelectorAll(".mobile-nav button").forEach(n=>
+    n.classList.toggle("active",n.dataset.mobile===page)
+  );
+
+  document.getElementById("homeView").classList.toggle("hidden",page!=="Home");
+  document.getElementById("otherView").classList.toggle("hidden",page==="Home");
+
+  document.getElementById("pageTitle").textContent =
+    page==="Home" ? "For you" : page;
+
+  if (page!=="Home") {
+    if (page==="Profile" && currentUser) {
+      const name = currentProfile?.display_name ||
+        currentUser.user_metadata?.display_name || "VERORA Creator";
+
+      const username = currentProfile?.username || "creator";
+
+      document.getElementById("otherEyebrow").textContent = "YOUR VERORA ACCOUNT";
+      document.getElementById("otherTitle").textContent = name;
+      document.getElementById("otherText").textContent =
+        "@" + username + " · " + currentUser.email;
+
+      document.getElementById("otherContent").innerHTML = `
+        <div class="empty">
+          <div class="smallavatar" style="margin:auto;width:65px;height:65px;font-size:25px">
+            ${escapeHtml(name.charAt(0).toUpperCase())}
+          </div>
+          <h3>${escapeHtml(name)}</h3>
+          <p>Your VERORA creator profile is active.</p>
+          <p class="muted">Your posts and followers will appear here as those features are connected.</p>
+          <button class="btn" onclick="logout()">Log out</button>
+        </div>`;
+    } else {
+      let d = pages[page] || ["Discover","Explore the VERORA community."];
+
+      document.getElementById("otherEyebrow").textContent = "VERORA " + page;
+      document.getElementById("otherTitle").textContent = d[0];
+      document.getElementById("otherText").textContent = d[1];
+
+      document.getElementById("otherContent").innerHTML =
+        page==="Clips" || page==="Watch"
+        ? `<div class="empty">
+            <div style="font-size:42px;color:#b66cff">${page==="Clips"?"▷":"▣"}</div>
+            <b>Coming in the next build</b>
+            <p>We are preparing the real upload and playback experience.</p>
+          </div>`
+        : `<div class="empty">This space is part of the VERORA roadmap.</div>`;
+    }
+  }
+}
+
+// --------------------------------------------------
+// 11. SEARCH
+// --------------------------------------------------
+
+document.getElementById("searchInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter") {
+    navigate("Explore");
+    showToast("Live search will be connected in a future update.");
+  }
+});
+
+// --------------------------------------------------
+// 12. RESTORE LOGIN SESSION
+// --------------------------------------------------
+
+async function initialiseVerora() {
+  const {data,error} = await supabaseClient.auth.getSession();
+
+  if (error) {
+    console.error("Session error:",error);
+    showToast("Could not check your login session.");
+  }
+
+  currentUser = data?.session?.user || null;
+
+  if (currentUser) {
+    await loadProfile();
+  } else {
+    updateAccountUI();
+  }
+
+  renderFeed();
+}
+
+supabaseClient.auth.onAuthStateChange((event,session)=>{
+  currentUser = session?.user || null;
+
+  if (event==="SIGNED_OUT") {
+    currentProfile = null;
+    updateAccountUI();
+  }
+
+  if (event==="SIGNED_IN" || event==="TOKEN_REFRESHED") {
+    setTimeout(()=>loadProfile(),0);
+  }
+});
+
+// START VERORA
+updateAuthForm();
+initialiseVerora();
+</script>
+</body>
+</html>
